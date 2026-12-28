@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ARX Man</title><meta name="color-scheme" content="dark"><link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/man.css">
+</head>
+<body data-view="talk">
+<canvas id="fort" aria-hidden="true"></canvas>
+<header><a class="mark" href="#talk"><img src="/mark.svg" alt="" width="26" height="26"><b>ARX MAN</b></a>
+<nav aria-label="Main"><a href="#talk" data-t="talk"></a><a href="#models" data-t="models"></a><a href="#keys" data-t="keys"></a><a href="#computer" data-t="computer"></a></nav><button id="lang" type="button"></button></header>
+<main>
+<section id="talk" class="view"><div id="hello"></div><div id="talkrows" role="log" aria-live="polite"></div>
+<form id="say"><label class="hide" for="text" data-t="ask"></label><textarea id="text" rows="1" autocomplete="off"></textarea><button type="submit" data-t="send"></button></form><p id="foot"></p></section>
+<section id="models" class="view"><h1 data-t="models"></h1><div id="mine"></div><h2 data-t="find"></h2><form id="find"><label class="hide" for="q" data-t="find"></label><input id="q" type="search" value="qwen3.5" spellcheck="false"><button data-t="search"></button></form><p id="findnote" class="dim" data-t="findnote"></p><div id="found"></div></section>
+<section id="keys" class="view"><h1 data-t="keys"></h1><p class="dim" data-t="keysnote"></p><fieldset id="first"><legend data-t="order"></legend><label><input type="radio" name="first" value="local"><span data-t="localfirst"></span></label><label><input type="radio" name="first" value="cloud"><span data-t="cloudfirst"></span></label></fieldset><ol id="services"></ol>
+<form id="add"><h2 data-t="addkey"></h2><label><span data-t="service"></span><select id="pid"></select></label><label class="own"><span data-t="name"></span><input id="pname"></label><label class="own"><span data-t="address"></span><input id="purl" placeholder="https://" dir="ltr"></label><label><span data-t="model"></span><input id="pmodel" dir="ltr" spellcheck="false"></label><label><span data-t="key"></span><input id="pkey" type="password" autocomplete="off" dir="ltr"></label><button data-t="save"></button></form>
+<h2 data-t="others"></h2><p class="dim" data-t="othersnote"></p><p id="one"><button type="button" class="quiet" id="show" data-t="show"></button></p></section>
+<section id="computer" class="view"><h1 data-t="computer"></h1><dl id="facts"></dl><h2 data-t="answers"></h2><div id="log"></div></section>
+</main>
+<p id="toast" role="status"></p>
+<script src="/fort.js"></script><script src="/words.js"></script><script src="/man.js"></script>
+</body></html>

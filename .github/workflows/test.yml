@@ -1,0 +1,19 @@
+name: test
+on: { push: { branches: [main] }, pull_request: {}, workflow_dispatch: {} }
+permissions: { contents: read }
+jobs:
+  unit:
+    strategy: { matrix: { os: [ubuntu-latest, macos-latest], python: ["3.11", "3.13"] } }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}" }
+      - run: python -m unittest -v tests.test_man
+  real-model:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: curl -fsSL https://ollama.com/install.sh | sh && until curl -fs http://127.0.0.1:11434/api/version; do sleep 1; done
+      - run: python3 tests/real.py qwen3.5:2b

@@ -1,0 +1,5 @@
+#!/bin/sh
+# Starts ARX Man, or shows its window if it already runs.
+here=$(dirname "$(readlink -f "$0")")
+for d in "$here" "$here/../share/arx-man" /usr/share/arx-man; do [ -d "$d/arx_man" ] && PYTHONPATH="$d" exec python3 -m arx_man "$@"; done
+echo "ARX Man is not installed completely." >&2; exit 1
