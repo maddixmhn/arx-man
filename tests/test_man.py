@@ -77,6 +77,16 @@ class Home(unittest.TestCase):
         code, t = self.ask("/api/provider", {"id": "groq", "key": "gsk_verysecret1234", "model": "x"}); self.assertEqual(code, 200)
         for t in (t, self.ask("/api/state")[1]): self.assertNotIn("verysecret", t); self.assertIn("…1234", t)
         self.assertEqual(os.stat(os.path.join(self.dir.name, "config.json")).st_mode & 0o777, 0o600)
+    def test_the_system_helper_installs_the_runner(self):
+        self.assertEqual(self.ask("/api/setup", {})[0], 404 if not server.helper() else 200)
+        f = os.path.join(self.dir.name, "helper"); old = models.installed
+        try:
+            os.environ["ARX_RUNNER"] = f; models.installed = lambda: None
+            with open(f, "w") as h: h.write("#!/bin/sh\necho working\nexit 3\n")
+            os.chmod(f, 0o755); self.assertTrue(json.loads(self.ask("/api/state")[1])["setup"]); rows = [json.loads(l) for l in self.ask("/api/setup", {})[1].splitlines()]; self.assertEqual(rows, [{"status": "working"}, {"error": "working"}])
+            with open(f, "w") as h: h.write("#!/bin/sh\necho fine\n")
+            models.installed = lambda: []; rows = [json.loads(l) for l in self.ask("/api/setup", {})[1].splitlines()]; self.assertEqual(rows[-1], {"status": "ready"}); self.assertFalse(server.setting.locked())
+        finally: del os.environ["ARX_RUNNER"]; models.installed = old
     def test_provider_needs_a_safe_address(self): self.assertEqual(self.ask("/api/provider", {"id": "x", "url": "http://evil.example/v1", "key": "k", "model": "m"})[0], 400)
     def test_other_programs_use_one_address(self):
         self.c.plan = [[{"content": "hello"}]]; code, t = self.ask("/v1/chat/completions", {"model": "auto", "stream": True, "messages": []}, authorization="Bearer " + self.config()["api"]); self.assertEqual(code, 200); self.assertIn("hello", t); self.assertEqual(self.c.seen[0][1]["model"], "m")

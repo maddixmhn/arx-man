@@ -1,5 +1,5 @@
 """The local web server. It listens on this computer only and answers only to whoever holds the key."""
-import argparse, hmac, json, os, re, secrets, threading, urllib.parse, webbrowser
+import argparse, hmac, json, os, re, secrets, shutil, subprocess, threading, time, urllib.parse, webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from . import __version__, machine, models
@@ -37,6 +37,21 @@ class Config:
         """What the screen may know. A key never leaves this file; only its last four letters do."""
         d = self.data
         return {"model": d["model"], "first": d["first"], "providers": [{**p, "keys": ["…" + k[-4:] for k in p["keys"]]} for p in d["providers"]]}
+
+
+setting = threading.Lock()
+
+
+def helper():
+    """A system such as ARX OS puts an installer for the model runner here. It must belong to root, so no other program can swap it."""
+    p = Path(os.environ.get("ARX_RUNNER") or "/usr/libexec/arx-runner")
+    try:
+        s = p.stat()
+    except OSError:
+        return None
+    if os.environ.get("ARX_RUNNER"):
+        return [str(p)]
+    return ["pkexec", str(p)] if s.st_uid == 0 and not s.st_mode & 0o022 and shutil.which("pkexec") else None
 
 
 def make(config, router, mind, port):
@@ -144,7 +159,7 @@ def make(config, router, mind, port):
 
         def get_state(self, q):
             m = models.installed()
-            self.send({"version": __version__, "machine": machine.look(), "settings": config.public(), "installed": m, "runner": m is not None, "log": list(router.log), "presets": {k: v[0] for k, v in PRESETS.items()}, "talk": [{"role": t["role"], "content": t["content"]} for t in mind.talk if t["role"] in ("user", "assistant") and t["content"]]})
+            self.send({"version": __version__, "machine": machine.look(), "settings": config.public(), "installed": m, "runner": m is not None, "setup": m is None and bool(helper()), "log": list(router.log), "presets": {k: v[0] for k, v in PRESETS.items()}, "talk": [{"role": t["role"], "content": t["content"]} for t in mind.talk if t["role"] in ("user", "assistant") and t["content"]]})
 
         def get_suggest(self, q):
             self.send(models.suggest(q.get("need", "everyday"), machine.look()))
@@ -157,6 +172,33 @@ def make(config, router, mind, port):
 
         def get_apikey(self, q):
             self.send({"key": config()["api"], "url": f"http://127.0.0.1:{port}/v1"})
+
+        def post_setup(self, d):
+            """Installs the model runner with the helper a system ships. The system asks for the password, not ARX Man."""
+            h = helper()
+            if not h:
+                return self.send({"error": "This system has no installer for it"}, 404)
+            if not setting.acquire(blocking=False):
+                return self.send({"error": "It is already being installed"}, 409)
+
+            def rows():
+                try:
+                    last = ""
+                    with subprocess.Popen(h, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace") as p:
+                        for line in p.stdout:
+                            last = line.strip() or last; yield {"status": last[-200:]}
+                    if p.returncode:
+                        yield {"error": last[-200:] or "It was not installed"}; return
+                    for _ in range(60):
+                        if models.installed() is not None:
+                            yield {"status": "ready"}; return
+                        time.sleep(1)
+                    yield {"error": "It is installed but does not answer"}
+                except OSError as e:
+                    yield {"error": str(e)}
+                finally:
+                    setting.release()
+            self.stream(rows())
 
         def post_pull(self, d):
             def rows():

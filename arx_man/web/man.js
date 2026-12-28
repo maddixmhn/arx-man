@@ -10,6 +10,12 @@
   const guard = (f) => async (...a) => { try { await f(...a); } catch (e) { toast(e.message); } };
   const button = (text, f, quiet = 1) => el("button", { type: "button", className: quiet ? "quiet" : "go", textContent: text, onclick: guard(f) });
 
+  /* No model runner yet: on ARX OS one button installs it, elsewhere the words say where to get it. */
+  function norunner() {
+    const say = el("p", {}, el("b", { textContent: W().norunner + " " }), S.setup ? W().setup2 : W().norunner2), box = el("div", { className: "offer" }, say);
+    if (S.setup) box.append(button(W().setup, async () => { const note = el("p", { className: "dim", textContent: W().loading }); box.replaceChildren(say, note); for await (const m of live("setup", {})) { if (m.error) { note.textContent = m.error; note.className = ""; return; } if (m.status) note.textContent = m.status; } await load(); hello(); }, 0));
+    return box;
+  }
   function install(name, box, after) { return guard(async () => {
     const bar = el("i"), note = el("p", { className: "dim" }), hold = el("div", { className: "bar" }, bar); box.replaceChildren(note, hold); note.textContent = `${W().loading} ${name}`; let top = {};
     for await (const m of live("pull", { name, use: true })) { if (m.error) { note.textContent = m.error; hold.remove(); return; } if (m.total) { top[m.total] = m.done; const all = Object.keys(top).reduce((a, k) => a + +k, 0), done = Object.values(top).reduce((a, b) => a + b, 0); bar.style.width = done / all * 100 + "%"; note.textContent = `${W().loading} ${name}: ${size(done)} / ${size(all)}`; } }
@@ -23,7 +29,7 @@
       needs.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === e.currentTarget)); const r = await api("suggest?need=" + id), x = r.best;
       if (!x) return offer.replaceChildren(el("p", { textContent: W().nofit })); offer.replaceChildren(el("p", { textContent: W().offer(x.name, size(x.size), num(x.speed), W().place[x.place]) }), button(W().bring, (ev) => install(x.name, offer, hello)(ev), 0));
     }) }, el("b", { textContent: a }), el("span", { textContent: b }))));
-    put("hello", el("h1", { textContent: W().hi }), el("p", { textContent: W().hi2({ cpu: m.cpu, ram: size(m.memory), disk: size(m.disk), card: g ? W().card(g.name, size(g.memory)) : W().nocard }) }), S.runner ? needs : el("div", { className: "offer" }, el("p", {}, el("b", { textContent: W().norunner + " " }), W().norunner2)), S.runner && offer);
+    put("hello", el("h1", { textContent: W().hi }), el("p", { textContent: W().hi2({ cpu: m.cpu, ram: size(m.memory), disk: size(m.disk), card: g ? W().card(g.name, size(g.memory)) : W().nocard }) }), S.runner ? needs : norunner(), S.runner && offer);
   }
 
   const bottom = () => { const l = $("talkrows"); l.scrollTop = l.scrollHeight; }, add = (e) => { $("talkrows").append(e); document.body.classList.add("talking"); bottom(); return e; }, bubble = (who, text) => add(el("div", { className: who, textContent: text, dir: "auto" }));
@@ -43,7 +49,7 @@
 
   const fitText = (f) => (!f ? "" : f.ok ? W().fits(W().place[f.place]) : W().toobig);
   function mine() {
-    if (!S.runner) return put("mine", el("p", {}, el("b", { textContent: W().norunner + " " }), W().norunner2)); if (!S.installed.length) return put("mine", el("p", { className: "dim", textContent: W().none }));
+    if (!S.runner) return put("mine", norunner()); if (!S.installed.length) return put("mine", el("p", { className: "dim", textContent: W().none }));
     put("mine", ...S.installed.map((m) => { const on = m.name === S.settings.model || m.name === S.settings.model + ":latest", note = el("small", { textContent: size(m.size) }); let sure = false; return el("div", { className: "row" }, el("div", {}, el("b", { textContent: m.name, dir: "ltr" }), note), el("span", { textContent: on ? W().used : "" }), el("div", {}, !on && button(W().use, async () => { await api("use", { model: m.name }); await load(); }), button(W().measure, async (e) => { e.target.disabled = true; try { const r = await api("measure", { name: m.name }); note.textContent = `${size(m.size)}, ${W().speed(num(r.speed, 1))}`; } finally { e.target.disabled = false; } }), button(W().remove, async (e) => { if (!sure) { sure = true; e.target.textContent = W().sure; return; } await api("remove", { name: m.name }); await load(); }))); }));
   }
   const find = guard(async () => {
