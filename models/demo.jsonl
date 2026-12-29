@@ -1,0 +1,2 @@
+{"id":"s1","target":"small","source":"arx-original","license":"MIT","prompt":"به فارسی ساده بگو چرا باید پیش از تغییر فایل از آن کپی بگیرم.","answer":"اگر تغییر اشتباه بود، می‌توانی نسخهٔ قبلی را برگردانی."}
+{"id":"c1","target":"code","source":"arx-original","license":"MIT","prompt":"Request a read of main.py using read_file(path). Return JSON only.","answer":"{\"name\":\"read_file\",\"arguments\":{\"path\":\"main.py\"}}"}
