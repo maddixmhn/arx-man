@@ -49,3 +49,13 @@ python3 tests/real.py qwen3.5:2b   # the whole way with a real model
 ```
 
 Version 0.1. Voice is next. MIT licence.
+
+## Updates
+
+Open **Computer** to allow daily GitHub checks. The window checks when it opens and while it stays open. Automatic checks run at most once a day. **Check now** asks GitHub again at any time. Turning checks off stops update requests.
+
+Read the release notes, download the file, then choose whether to install it. ARX Man checks the SHA-256 against the GitHub release asset digest. It sends no device details. GitHub sees the connection address. Files come from GitHub Releases and from no other host.
+
+Linux packages use the system permission window through PolicyKit. Folder installs made by the updated installer keep the previous program files. Quit and reopen after installing or restoring. For an older unmarked install, use its original installer.
+
+For maintainers, add English notes in `packaging/<version>.md` and match the program version to the tag without its leading `v`.

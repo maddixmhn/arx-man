@@ -55,6 +55,8 @@ def helper():
 
 
 def make(config, router, mind, port):
+    from .updates import Updates
+    updates = Updates(config.file.parent)
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
@@ -172,6 +174,9 @@ def make(config, router, mind, port):
 
         def get_apikey(self, q):
             self.send({"key": config()["api"], "url": f"http://127.0.0.1:{port}/v1"})
+
+        def post_update(self, d):
+            self.send(updates.run(d["action"]))
 
         def post_setup(self, d):
             """Installs the model runner with the helper a system ships. The system asks for the password, not ARX Man."""

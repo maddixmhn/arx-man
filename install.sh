@@ -6,6 +6,7 @@ python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || { echo "Python 
 base=${XDG_DATA_HOME:-$HOME/.local/share}; bin=$HOME/.local/bin; t=$(mktemp -d); trap 'rm -rf "$t"' EXIT
 curl -fsSL "https://github.com/maddixmhn/arx-man/archive/refs/${ARX_MAN_REF:-heads/main}.tar.gz" | tar xz -C "$t" --strip-components=1
 mkdir -p "$bin" "$base/applications" "$base/arx-man"; rm -rf "$base/arx-man/arx_man"; cp -R "$t/arx_man" "$base/arx-man/"; install -m 755 "$t/arx-man" "$bin/arx-man"
+echo folder > "$base/arx-man/.arx-install"
 sed "s|^Exec=.*|Exec=$bin/arx-man|; s|^Icon=.*|Icon=$base/arx-man/arx_man/web/mark.svg|" "$t/arx-man.desktop" > "$base/applications/arx-man.desktop"
 command -v ollama >/dev/null || echo "To run models on this computer, install Ollama too: https://ollama.com/download"
 echo "Ready. Start it with: $bin/arx-man"

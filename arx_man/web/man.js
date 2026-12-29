@@ -64,11 +64,68 @@
     put("services", ...(l.length ? l.map((p, i) => el("li", { className: "row" }, el("div", {}, el("b", { textContent: p.name }), el("small", { textContent: `${p.model}, ${W().keycount(num(p.keys.length))} (${p.keys.join(" ")})`, dir: "auto" })), el("span"), el("div", {}, i > 0 && button(W().up, async () => { await api("provider", { id: p.id, up: true }); await load(); }), button(W().remove, async (e) => { if (e.target.dataset.s) { await api("provider", { id: p.id, remove: true }); await load(); } else { e.target.dataset.s = 1; e.target.textContent = W().sure; } })))) : [el("li", { className: "dim", textContent: W().nokeys })]));
     const was = $("pid").value; put("pid", ...Object.entries(S.presets).map(([k, v]) => el("option", { value: k, textContent: v })), el("option", { value: "", textContent: W().own })); $("pid").value = was || "openrouter"; $("add").classList.toggle("free", !$("pid").value);
   }
+  const copy = {
+    en: {
+      title: "ARX Man updates", enable: "Allow daily checks on GitHub", disable: "Turn off checks",
+      check: "Check now", download: "Download and verify", install: "Install update", rollback: "Restore previous version",
+      current: "No newer release.", available: "Update available.", ready: "SHA-256 verified.",
+      offline: "Cannot reach GitHub. Check your connection.", invalid: "Invalid release or damaged file.",
+      checksum: "Wrong SHA-256. Download discarded.", refused: "Permission denied or installation cancelled.",
+      unknown: "Unknown installation. Use the original installer.", failed: "Installation failed. Check file access and system tools.",
+      folder: "Installation replaces this folder’s program files and keeps the previous version.",
+      system: "The system will ask for permission and install the package.", restart: "Quit ARX Man and start it again.",
+      wait: "Working…", cached: "Last check"
+    },
+    fa: {
+      title: "به‌روزرسانی ARX Man", enable: "اجازهٔ بررسی روزانه در گیت‌هاب", disable: "توقف بررسی‌ها",
+      check: "اکنون بررسی کن", download: "دانلود و بررسی فایل", install: "نصب نسخهٔ تازه", rollback: "بازگرداندن نسخهٔ قبلی",
+      current: "نسخهٔ جدیدتری منتشر نشده است.", available: "نسخهٔ تازه در دسترس است.", ready: "کد SHA-256 تأیید شد.",
+      offline: "اتصال به گیت‌هاب برقرار نشد. اینترنت را بررسی کنید.", invalid: "اطلاعات نسخه نامعتبر است یا فایل آسیب دیده است.",
+      checksum: "کد SHA-256 مطابقت ندارد. فایل کنار گذاشته شد.", refused: "دسترسی رد شد یا نصب لغو شد.",
+      unknown: "روش نصب مشخص نیست. از نصب‌کنندهٔ اصلی استفاده کنید.", failed: "نصب انجام نشد. دسترسی به فایل‌ها و ابزارهای سیستم را بررسی کنید.",
+      folder: "فایل‌های برنامه در همین پوشه جایگزین می‌شوند و نسخهٔ قبلی می‌ماند.",
+      system: "سیستم برای نصب بسته از شما اجازه می‌گیرد.", restart: "از ARX Man خارج شوید و آن را دوباره اجرا کنید.",
+      wait: "در حال انجام…", cached: "آخرین بررسی"
+    }
+  };
+  let updateState = {}, updating = false;
+  async function update(action) {
+    if (updating) return;
+    updating = true;
+    drawUpdate();
+    try { updateState = await api("update", { action }); }
+    catch (e) { toast(e.message); }
+    finally { updating = false; drawUpdate(); }
+  }
+  function drawUpdate() {
+    const u = updateState, t = copy[lang], line = textContent => el("p", {textContent});
+    const button = action => el("button", {type:"button", className:"go", textContent:t[action], onclick:() => update(action)});
+    const items = [el("h2", {textContent:t.title})];
+    if (updating) items.push(line(t.wait));
+    else if (u.status === "restart") items.push(line(t.restart));
+    else {
+      items.push(button(u.enabled ? "disable" : "enable"));
+      if (u.enabled) {
+        items.push(button("check"));
+        if (u.last) items.push(line(t.cached + " · " + new Date(u.last * 1000).toLocaleString(lang)));
+        if (u.status) items.push(line(t[u.status]));
+        if (u.offer) {
+          items.push(el("p", {dir:"ltr", lang:"en", textContent:u.offer.tag + "\n" + u.offer.notes}));
+          if (u.kind !== "unknown") items.push(line(u.kind === "folder" ? t.folder : t.system), button(u.ready ? "install" : "download"));
+        }
+        if (u.kind === "unknown" && u.status !== "unknown") items.push(line(t.unknown));
+      }
+      if (u.rollback) items.push(button("rollback"));
+    }
+    put("updates", ...items);
+  }
+  update("auto");
+  setInterval(() => { if (updateState.enabled && Date.now()/1000 - (updateState.last || 0) >= 86400) update("auto"); }, 60000);
   function computer() {
     const m = S.machine, f = (a, b, c) => el("div", {}, el("dt", { textContent: a }), el("dd", {}, b, el("small", { textContent: c || "" }))); put("facts", f(W().mem, size(m.memory), W().free(size(m.memoryFree))), f(W().load, num(m.load * 100) + "%", W().cores(num(m.cores))), f(W().gpu, m.gpus[0] ? size(m.gpus[0].memory) : "—", m.gpus[0]?.name || W().nocard), f(W().disk, size(m.disk)), f(W().runner, S.runner ? W().on : W().off), f(W().proc, "", m.cpu));
     put("log", ...(S.log.length ? S.log.slice(0, 20).map((r) => el("div", { className: "row" + (r.ok ? "" : " no") }, el("div", {}, el("b", { textContent: r.name === "This computer" && lang === "fa" ? "همین رایانه" : r.name }), el("small", { textContent: r.model, dir: "ltr" })), el("span", { textContent: r.ok ? `${num(r.ms)} ms` : r.why }), el("div", {}, el("small", { textContent: new Date(r.at * 1000).toLocaleTimeString(lang === "fa" ? "fa-IR" : "en-GB") })))) : [el("p", { className: "dim", textContent: W().nolog })]));
   }
-  function paint() { document.documentElement.lang = lang; document.documentElement.dir = lang === "fa" ? "rtl" : "ltr"; document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = W()[e.dataset.t]; }); $("text").placeholder = W().ask; $("lang").textContent = W().lang; if (!S) return; Fort.load = Math.min(1, 1 - S.machine.memoryFree / S.machine.memory); Fort.model = S.settings.model ? 1 : 0; if (!busy && !$("hello").querySelector(".bar")) hello(); mine(); keys(); computer(); }
+  function paint() { drawUpdate(); document.documentElement.lang = lang; document.documentElement.dir = lang === "fa" ? "rtl" : "ltr"; document.querySelectorAll("[data-t]").forEach((e) => { e.textContent = W()[e.dataset.t]; }); $("text").placeholder = W().ask; $("lang").textContent = W().lang; if (!S) return; Fort.load = Math.min(1, 1 - S.machine.memoryFree / S.machine.memory); Fort.model = S.settings.model ? 1 : 0; if (!busy && !$("hello").querySelector(".bar")) hello(); mine(); keys(); computer(); }
   async function load() { S = await api("state"); paint(); }
   function view() { const v = ["talk", "models", "keys", "computer"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "talk"; document.body.dataset.view = v; document.querySelectorAll("nav a").forEach((a) => a.toggleAttribute("aria-current", a.hash === "#" + v)); document.querySelector("nav a[aria-current]")?.setAttribute("aria-current", "page"); if (v === "models" && !$("found").childElementCount) find(); if (S) load().catch(() => {}); }
 

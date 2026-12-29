@@ -21,3 +21,4 @@ body[data-view=talk] #talk{display:grid;grid-template-rows:1fr auto auto;max-wid
 @media(min-width:1000px){body[data-view=talk] #talk{margin:0;max-width:min(47vw,760px);padding-inline-end:0}}@media(max-width:999px){body.talking #fort{opacity:.12}}
 @media(max-width:720px){header{flex-wrap:wrap;gap:.2rem 1.2rem}nav{order:3;flex-basis:100%;margin:0;justify-content:space-between;gap:.6rem}#lang{margin-inline-start:auto}#add{grid-template-columns:1fr}.row{grid-template-columns:1fr auto}.row>div:last-child{grid-column:1/-1;justify-content:start}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#updates{border-block:1px solid var(--line);padding-block:1rem;margin-block:1rem;overflow-wrap:anywhere}#updates button{margin:.5rem;margin-inline-start:0;white-space:normal;max-width:100%}#updates p{white-space:pre-wrap;margin-block:.6rem}
