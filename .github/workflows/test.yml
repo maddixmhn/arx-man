@@ -4,13 +4,22 @@ permissions: { contents: read }
 concurrency: { group: "test-${{ github.ref }}", cancel-in-progress: true }
 jobs:
   unit:
-    strategy: { matrix: { os: [ubuntu-latest, macos-26], python: ["3.11", "3.13"] } }
+    strategy: { matrix: { os: [ubuntu-latest], python: ["3.11", "3.13"] } }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "${{ matrix.python }}" }
-      - run: python -m unittest -v tests.test_man
+      - run: python -m unittest discover -v -s tests
+      - run: node tests/update-ui.cjs
+  mac:  # GitHub often has no Mac free for this account; its result is worth having, waiting for it is not
+    continue-on-error: true
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - run: python -m unittest discover -v -s tests
   real-model:
     runs-on: ubuntu-latest
     timeout-minutes: 25
